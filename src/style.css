@@ -103,3 +103,46 @@ form .primary {
     grid-row: 1;
   }
 }
+
+td,
+th {
+  padding: 12px 9px;
+}
+td button {
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
+td:first-child,
+th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--card);
+}
+tr.focus td:first-child {
+  background: #eff6ed;
+}
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scroll thead {
+    display: none;
+  }
+  .scroll tr {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 7px;
+    padding: 10px 4px;
+    border-top: 1px solid var(--line);
+  }
+  .scroll td {
+    font-size: 0.8rem;
+    white-space: normal;
+    padding: 2px;
+    overflow-wrap: anywhere;
+    border: none;
+  }
+  .scroll td:nth-child(4):after {
+    content: " units";
+  }
+}

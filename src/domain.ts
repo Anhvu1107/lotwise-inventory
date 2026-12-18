@@ -13,8 +13,11 @@ const lot = z.strictObject({
   expiry: z.iso.date(),
   units: z.int().positive().max(9999),
 });
-type Lot = z.infer<typeof lot>;
-export type State = { lots: Lot[]; log: { id: number; detail: string }[] };
+type Lot = z.infer<typeof lot> & { held?: boolean };
+export type State = {
+  lots: Lot[];
+  log: { id: number; detail: string; codes?: string[] }[];
+};
 export const initial: State = {
   lots: [
     { sku: 0, code: "ES-21", expiry: "2027-01-08", units: 32 },
@@ -29,12 +32,17 @@ export const initial: State = {
 export const schema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("receive"), lot }),
   z.strictObject({
+    type: z.literal("quality"),
+    code: lot.shape.code,
+    held: z.boolean(),
+  }),
+  z.strictObject({
     type: z.literal("issue"),
     sku: lot.shape.sku,
     units: lot.shape.units,
   }),
 ]);
-export const canIssue = (l: Lot) => l.expiry >= asOf && l.units > 0;
+export const canIssue = (l: Lot) => l.expiry >= asOf && l.units > 0 && !l.held;
 export function allocate(s: State, sku: number, units: number) {
   const picks: { code: string; units: number }[] = [];
   for (const l of s.lots
@@ -57,7 +65,28 @@ export function apply(
 ): State {
   const next = structuredClone(s);
   let detail = "";
-  if (a.type === "receive") {
+  let codes: string[] = [];
+  if (a.type === "quality") {
+    const batch = next.lots.find((l) => l.code === a.code);
+    if (
+      !batch ||
+      !batch.units ||
+      batch.expiry < asOf ||
+      Boolean(batch.held) === a.held
+    )
+      throw new RangeError(
+        "Select a stocked, current lot and change its hold status.",
+      );
+    batch.held = a.held;
+    codes = [a.code];
+    detail =
+      (a.held ? "Quarantined " : "Released ") +
+      a.code +
+      " · " +
+      batch.units +
+      " units";
+  } else if (a.type === "receive") {
+    codes = [a.lot.code];
     if (s.lots.some((l) => l.code === a.lot.code) || !canIssue(a.lot))
       throw new RangeError("Use a new lot code and an unexpired date.");
     next.lots.push(a.lot);
@@ -66,11 +95,12 @@ export function apply(
     const { picks, short } = allocate(s, a.sku, a.units);
     if (short)
       throw new RangeError("Insufficient usable stock. No units issued.");
+    codes = picks.map((p) => p.code);
     for (const p of picks)
       next.lots.find((l) => l.code === p.code)!.units -= p.units;
     detail = "Issued " + picks.map((p) => p.units + " × " + p.code).join(" + ");
   }
-  next.log.unshift({ id: revision, detail });
+  next.log.unshift({ id: revision, detail, codes });
   return next;
 }
 export const report = (s: State) =>
@@ -80,3 +110,17 @@ export const report = (s: State) =>
       .filter((l) => l.sku === sku && canIssue(l))
       .reduce((n, l) => n + l.units, 0),
   }));
+
+// Validate persisted data before it reaches a view.
+export const savedState = z.object({
+  lots: z.array(
+    lot.extend({ held: z.boolean().optional(), units: z.int().nonnegative() }),
+  ),
+  log: z.array(
+    z.object({
+      id: z.int(),
+      detail: z.string(),
+      codes: z.array(z.string()).optional(),
+    }),
+  ),
+});

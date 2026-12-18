@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Fastify from "fastify";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
@@ -14,12 +15,18 @@ export function createApi(file = ":memory:") {
   const db = new DatabaseSync(file);
   db.exec(`
  PRAGMA busy_timeout=3000;
+ PRAGMA foreign_keys=ON;
  PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS inventory_history (
  version INTEGER PRIMARY KEY,
  operation TEXT NOT NULL,
  snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),
  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ ) STRICT;
+ CREATE TABLE IF NOT EXISTS inventory_receipts (
+ request_key TEXT PRIMARY KEY,
+ fingerprint TEXT NOT NULL,
+ version INTEGER NOT NULL UNIQUE REFERENCES inventory_history(version)
  ) STRICT;`);
   db.prepare(
     "INSERT OR IGNORE INTO inventory_history VALUES(0,'seed',?,CURRENT_TIMESTAMP)",
@@ -52,10 +59,37 @@ export function createApi(file = ":memory:") {
     if (!parsed.success)
       return reply.code(400).send({ message: parsed.error.issues[0].message });
     const { version, action } = parsed.data;
+    const key = req.headers["idempotency-key"];
+    if (
+      key !== undefined &&
+      (typeof key !== "string" || !/^[A-Za-z0-9_-]{8,100}$/.test(key))
+    )
+      return reply.code(400).send({ message: "Invalid idempotency key." });
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify(parsed.data))
+      .digest("hex");
     // Acquire the writer lock before reading. No I/O or await inside the transaction.
     db.exec("BEGIN IMMEDIATE");
     try {
       const current = read();
+      // Look for a receipt before testing the revision so a retry still works after other writes.
+      if (key) {
+        const receipt = db
+          .prepare(
+            "SELECT fingerprint,version FROM inventory_receipts WHERE request_key=?",
+          )
+          .get(key);
+        if (receipt) {
+          if (receipt.fingerprint !== fingerprint) {
+            reply.code(409);
+            return { message: "This key belongs to a different command." };
+          }
+          reply
+            .header("Idempotency-Replayed", "true")
+            .header("Committed-Version", String(receipt.version));
+          return current;
+        }
+      }
       if (current.version !== version) {
         reply.code(409);
         return {
@@ -73,7 +107,14 @@ export function createApi(file = ":memory:") {
       db.prepare(
         "INSERT INTO inventory_history(version,operation,snapshot) VALUES (?,?,?)",
       ).run(version + 1, action.type, JSON.stringify(state));
+      if (key)
+        db.prepare("INSERT INTO inventory_receipts VALUES (?,?,?)").run(
+          key,
+          fingerprint,
+          version + 1,
+        );
       db.exec("COMMIT");
+      reply.header("Committed-Version", String(version + 1));
       return { version: version + 1, state };
     } finally {
       if (db.isTransaction) db.exec("ROLLBACK");

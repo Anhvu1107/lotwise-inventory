@@ -9,7 +9,15 @@ export default function App({ state, send }: Props) {
     [receive, mode] = useState(false),
     [code, name] = useState(""),
     [expiry, date] = useState("2027-01-22");
-  const plan = allocate(state, sku, +qty);
+  const [lotFilter, showLot] = useState("");
+  const history = state.log.filter(
+    (e) => !lotFilter || e.codes?.includes(lotFilter),
+  );
+  const plan = allocate(
+    state,
+    sku,
+    Number.isInteger(+qty) && +qty > 0 ? +qty : 0,
+  );
   const inv = report(state);
   return (
     <main className="stack">
@@ -50,6 +58,7 @@ export default function App({ state, send }: Props) {
                   <th>Expiry</th>
                   <th>Units</th>
                   <th>Status</th>
+                  <th>Quality</th>
                 </tr>
               </thead>
               <tbody>
@@ -71,10 +80,32 @@ export default function App({ state, send }: Props) {
                         >
                           {l.expiry < asOf
                             ? "Expired"
-                            : l.units
-                              ? "Ready"
-                              : "Empty"}
+                            : l.held
+                              ? "Held"
+                              : l.units
+                                ? "Ready"
+                                : "Empty"}
                         </span>
+                      </td>
+                      <td>
+                        {l.units > 0 && l.expiry >= asOf ? (
+                          <button
+                            aria-label={
+                              (l.held ? "Release " : "Hold ") + l.code
+                            }
+                            onClick={() =>
+                              send({
+                                type: "quality",
+                                code: l.code,
+                                held: !l.held,
+                              })
+                            }
+                          >
+                            {l.held ? "Release" : "Hold"}
+                          </button>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -187,15 +218,30 @@ export default function App({ state, send }: Props) {
         </form>
       </div>
       <section className="panel stack">
-        <h3>Movement log</h3>
-        {state.log.length ? (
-          state.log.map((e) => (
+        <div className="spread">
+          <h3>Movement log</h3>
+          <select
+            aria-label="Filter by lot"
+            value={lotFilter}
+            onChange={(e) => showLot(e.target.value)}
+          >
+            <option value="">All lots</option>
+            {state.lots.map((l) => (
+              <option key={l.code}>{l.code}</option>
+            ))}
+          </select>
+        </div>
+        {history.length ? (
+          history.map((e) => (
             <p key={e.id}>
               #{e.id} · {e.detail}
             </p>
           ))
         ) : (
-          <small>Receive or issue a batch to record its movement here.</small>
+          <small>
+            No matching movements. Held and expired stock stays out of the pick
+            list.
+          </small>
         )}
       </section>
     </main>

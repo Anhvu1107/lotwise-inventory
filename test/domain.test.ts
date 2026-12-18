@@ -20,3 +20,33 @@ test("stock is conserved across an issue", () => {
   assert.equal(d.report(s)[0].usable, 25);
   assert.equal(s.log.length, 1);
 });
+
+test("stored snapshots reject malformed state", () => {
+  assert.ok(d.savedState.safeParse(d.initial).success);
+  assert.equal(d.savedState.safeParse({}).success, false);
+});
+
+test("quality hold excludes a batch without changing physical stock, release restores FEFO", () => {
+  const held = d.apply(
+    d.initial,
+    { type: "quality", code: "ES-18", held: true },
+    1,
+  );
+  assert.equal(d.report(held)[0].usable, 32);
+  assert.deepEqual(d.allocate(held, 0, 18).picks, [
+    { code: "ES-21", units: 18 },
+  ]);
+  const released = d.apply(
+    held,
+    { type: "quality", code: "ES-18", held: false },
+    2,
+  );
+  assert.equal(d.allocate(released, 0, 18).picks[0].code, "ES-18");
+  assert.throws(() =>
+    d.apply(held, { type: "quality", code: "OT-08", held: true }, 3),
+  );
+});
+test("a split issue preserves both batch identifiers in its history", () => {
+  const s = d.apply(d.initial, { type: "issue", sku: 0, units: 25 }, 1);
+  assert.deepEqual(s.log[0].codes, ["ES-18", "ES-21"]);
+});
