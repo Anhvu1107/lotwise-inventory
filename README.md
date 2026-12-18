@@ -2,7 +2,7 @@
 
 A perishable inventory system with lot traceability, expiry-aware fulfillment and a stock ledger.
 
-[Open interactive demo](https://anhvu1107.github.io/lotwise-inventory/) · [CI results](https://github.com/Anhvu1107/lotwise-inventory/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
+[Open live app](https://anhvu-fullstack.chatgpt-busi-6836.chatgpt.site/apps/lotwise-inventory/) · [CI results](https://github.com/Anhvu1107/lotwise-inventory/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
 
 ![Lotwise running with sample data](docs/preview.png)
 
@@ -10,7 +10,9 @@ A perishable inventory system with lot traceability, expiry-aware fulfillment an
 
 Hold ES-18. A 25-unit issue now uses only ES-21. Release the held lot and issue 25. The plan should split across ES-18 and ES-21. Filter the movement log by either code.
 
-The GitHub Pages demo stores sample data in your browser. Use **Reset demo** to restore the starting state. Run the server below to try the API and SQLite persistence.
+Sign in with ChatGPT to try the [live Lotwise workspace](https://anhvu-fullstack.chatgpt-busi-6836.chatgpt.site/apps/lotwise-inventory/). Each account has its own data in Cloudflare D1. Make a change and reload to verify it persists. **Reset sample** restores this project. Use synthetic data only.
+
+[Hosted API and architecture](https://github.com/Anhvu1107/fullstack-showcase/tree/main/hosted) · [Portfolio](https://anhvu-fullstack.chatgpt-busi-6836.chatgpt.site/)
 
 ## How it works
 
@@ -24,7 +26,7 @@ Quarantine changes availability without subtracting physical stock. The server r
 
 Expired or depleted lots cannot change hold status. New movements store structured lot codes. Older movements without codes remain visible in All lots.
 
-## Run locally
+## Run the standalone Fastify version locally
 
 Use Node.js 24.2 or newer and npm. No external services or API keys are required.
 
@@ -38,11 +40,11 @@ npm start
 
 Open [localhost on port 3000](http://127.0.0.1:3000). Set `PORT` or `DB_PATH` to override the defaults. The local database is `inventory.db`. For a disposable session use `DB_PATH=:memory:`.
 
-## Sign in and manage access
+## Manage access on the local server
 
 On first launch, use the private code printed by `npm start` to activate `admin`. Choose a 15–128 character passphrase within 30 minutes. Restart to replace an unused setup code. Use **Team** to invite a Viewer or Editor, change access and review the audit log.
 
-The API requires a session. Viewers can read the workspace, Editors can commit changes and Admins can also inspect history and manage the team. The Pages demo lets visitors simulate Editor and Viewer locally without entering credentials.
+The API requires a session. Viewers can read the workspace, Editors can commit changes and Admins can also inspect history and manage the team. The hosted version uses ChatGPT sign-in. Use **Team** there to grant Viewer or Editor access by workspace ID. GitHub Pages forwards visitors directly to that version.
 
 [Setup and HTTP headers](docs/ACCESS.md) · [Enforcement](src/access.ts) · [Access tests](test/access.test.ts) · [Load results](docs/LOAD.md)
 
@@ -53,7 +55,7 @@ The API requires a session. Viewers can read the workspace, Editors can commit c
 
 </details>
 
-## API
+## Local API
 
 Use an authenticated client for the examples below. POST and PATCH requests require `X-Workspace: 1` and authenticated mutations require the session's `X-CSRF-Token`. Retry keys are scoped to the signed-in account. Only admins can read the history endpoint.
 
@@ -115,6 +117,6 @@ The tests exercise the domain rules, competing updates, rollback and reopening a
 
 Run `npm run demo` to produce `demo-dist/` independently of the connected build in `dist/`. Set `TEST_DEMO=1` when running `npm run test:browser` against the standalone build. Use `npm run dev:demo` for development. On browsers with the Web Locks API, tabs serialize local writes. Other browsers rely on a best-effort revision check.
 
-## Scope
+## Standalone scope
 
 This local workspace uses synthetic data. Each revision stores a complete snapshot for recovery and inspection. Before a wider rollout, address backup and retention policies, recovery for lost passwords, TLS termination and the cost of growing snapshot history.
