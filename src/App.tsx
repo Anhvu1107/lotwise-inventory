@@ -1,9 +1,11 @@
+import { useCanEdit } from "./AccountPanel";
 import type { Props } from "./main";
 
 import { useState } from "react";
 import { Boxes, PackageOpen, Archive, ArrowRight } from "lucide-react";
 import { asOf, allocate, report, products } from "./domain";
 export default function App({ state, send }: Props) {
+  const readOnly = !useCanEdit();
   const [sku, select] = useState(0),
     [qty, edit] = useState("25"),
     [receive, mode] = useState(false),
@@ -90,6 +92,7 @@ export default function App({ state, send }: Props) {
                       <td>
                         {l.units > 0 && l.expiry >= asOf ? (
                           <button
+                            disabled={readOnly}
                             aria-label={
                               (l.held ? "Release " : "Hold ") + l.code
                             }
@@ -211,7 +214,10 @@ export default function App({ state, send }: Props) {
               {plan.short > 0 && <span>Short by {plan.short} units</span>}
             </div>
           )}
-          <button className="primary" disabled={!receive && !!plan.short}>
+          <button
+            className="primary"
+            disabled={readOnly || (!receive && !!plan.short)}
+          >
             {receive ? "Receive stock" : "Issue stock"}
             <ArrowRight />
           </button>

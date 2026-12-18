@@ -1,0 +1,61 @@
+{
+  "resource": "/api/inventory",
+  "profile": "steady",
+  "recordedAt": "2026-12-18T05:23:56.629Z",
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32",
+    "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "threads": 12,
+    "memoryGiB": 16
+  },
+  "warmup": 250,
+  "results": [
+    {
+      "scenario": "active",
+      "concurrency": 24,
+      "requests": 7800,
+      "statuses": {
+        "200": 7800
+      },
+      "durationMs": 10034.07,
+      "rps": 777.35,
+      "p50Ms": 3.02,
+      "p95Ms": 5.71,
+      "p99Ms": 8.03,
+      "maxMs": 26.04
+    },
+    {
+      "scenario": "disabled",
+      "concurrency": 24,
+      "requests": 7488,
+      "statuses": {
+        "200": 7176,
+        "401": 312
+      },
+      "durationMs": 10014.87,
+      "rps": 747.69,
+      "p50Ms": 3.19,
+      "p95Ms": 6.2,
+      "p99Ms": 8.03,
+      "maxMs": 11.84
+    },
+    {
+      "scenario": "re-enabled",
+      "concurrency": 24,
+      "requests": 7248,
+      "statuses": {
+        "200": 6946,
+        "401": 302
+      },
+      "durationMs": 10026.41,
+      "rps": 722.89,
+      "p50Ms": 3.71,
+      "p95Ms": 7.08,
+      "p99Ms": 8.9,
+      "maxMs": 13.21
+    }
+  ],
+  "committed": 118,
+  "verified": true
+}
