@@ -2,9 +2,9 @@
 
 A perishable inventory system with lot traceability, expiry-aware fulfillment and a stock ledger.
 
-[Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/lotwise-inventory/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
+[Explore Lotwise](https://anhvu1107.github.io/lotwise-inventory/) · [Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/lotwise-inventory/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
 
-[![Public overview](docs/landing.png)](#run-locally)
+[![Interactive Lotwise overview](docs/landing.png)](https://anhvu1107.github.io/lotwise-inventory/)
 
 ## Inside the workspace
 
@@ -14,7 +14,7 @@ A perishable inventory system with lot traceability, expiry-aware fulfillment an
 
 Hold ES-18. A 25-unit issue now uses only ES-21. Release the held lot and issue 25. The plan should split across ES-18 and ES-21. Filter the movement log by either code.
 
-Select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
+When running locally, select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
 
 [Sign-in preview](docs/login.png) · [Workspace isolation tests](test/email.test.ts) · [Persistence check](test/restart.mjs)
 
