@@ -1,9 +1,0 @@
-[
-  {
-    "slug": "lotwise-inventory",
-    "name": "Lotwise",
-    "key": "inventory",
-    "description": "A perishable inventory system with lot traceability, expiry-aware fulfillment and a stock ledger.",
-    "source": "https://github.com/Anhvu1107/lotwise-inventory"
-  }
-]
